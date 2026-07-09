@@ -1,0 +1,24 @@
+name: Fintech Core CI # Defines the global identity name of this automation pipeline workflow on your GitHub dashboard
+on: # Initializes the event listener configuration block to dictate when this script should execute
+  push: # Instructs GitHub to trigger this automation pipeline every single time a code push occurs
+    branches: [ main, master ] # Restricts execution triggers strictly to code updates pushed to the main or master branches
+jobs: # Begins the execution container layer definitions block where individual tasks are organized
+  run-tests: # Declares a distinct job namespace block tracking our automated test runner verification execution
+    runs-on: ubuntu-latest # Tells GitHub to spin up a fresh, hyper-optimized virtual machine running the latest stable Ubuntu Linux release
+    steps: # Starts the linear, ordered sequence array of environment actions to execute inside the cloud Linux machine
+    - name: Checkout Code # Labels the very first action step responsible for copying your code repository into the cloud machine
+      uses: actions/checkout@v4 # Invokes the official GitHub standard utility action script to execute the secure code checkout transfer
+    - name: Set Up Python 3.12 # Labels the next infrastructure step dedicated to provisioning our runtime environment engine
+      uses: actions/setup-python@v5 # Invokes the verified environment script module to download and install an isolated Python container
+      with: # Declares parameters configuration variables to supply directly to the Python setup action wrapper
+        python-version: '3.12' # Hard-locks the cloud machine execution framework engine strictly to Python version 3.12
+    - name: Install Project Dependencies # Labels the command string execution phase responsible for caching package frameworks
+      run: | # Uses the multi-line shell string character block indicator to run multiple terminal operations sequentially
+        python -m pip install --upgrade pip # Upgrades the internal cloud package manager to the absolute latest secure patch release
+        pip install -r requirements.txt # Installs all frameworks (FastAPI, SQLModel, yfinance, pytest) exactly matching your requirements file
+    - name: Run Automated Test Suite # Labels the final mission-critical quality control assertion execution phase
+      env: # Opens a secure mocking map layer block to pass required environment variables to our backend runtime imports
+        DATABASE_URL: "sqlite://" # Injects a temporary dummy database connection string so the main application code can compile safely
+        GROQ_API_KEY: "gsk_mock_ci_key_placeholder" # Injects a dummy API token variable to pass structural client initialization checks during tests
+      run: | # Commands the cloud terminal engine runner to execute the test suite automation commands
+        pytest # Fires the core pytest framework engine to scan, execute, and assert every test row compiled inside test_main.py

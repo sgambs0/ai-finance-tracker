@@ -1,0 +1,4 @@
+.env # Instructs Docker to ignore your local secret variables file so it never gets baked into the public container image
+__pycache__ # Prevents local compiled Python bytecode directories from bloating the isolated container build
+.pytest_cache # Restricts temporary automated test runner caches from copying over into production layers
+.git # Excludes the local version control tracking history folder to optimize image sizes and security boundaries
