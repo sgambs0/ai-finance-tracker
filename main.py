@@ -1,7 +1,7 @@
 import os  # Imports Python's operating system interface module to securely retrieve hidden variables from the environment
 import json  # Imports Python's native JSON parser to convert raw AI strings into dictionary structures
 import uuid  # Imports Python's native UUID module to let us manually force explicit string-to-UUID casting checks
-from contextlib import asynccontextmanager  # New Import: Pulls the context manager utility to handle framework lifecycles cleanly
+from contextlib import asynccontextmanager  # Pulls the context manager utility to handle framework lifecycles cleanly
 import yfinance as yf  # Imports the real-time financial market data framework to retrieve market prices instantly
 from fastapi import FastAPI, Depends, HTTPException  # Imports FastAPI core, dependency tools, and HTTP error handling utilities
 from sqlmodel import create_engine, SQLModel, Session, select  # Imports database connection, session managers, and query engines from SQLModel
@@ -23,19 +23,15 @@ openai_client = OpenAI(
 )  # Concludes the customized configuration definition block for the OpenAI client manager instantiator
 
 
-# --- MODERN ASYNCHRONOUS LIFESPAN HANDLER ---
+# --- ASYNCHRONOUS LIFESPAN CONTROLLER ---
 
 @asynccontextmanager  # Wraps the function to register it as an enterprise-compliant operational lifespan context manager
 async def lifespan(app: FastAPI):  # Defines the structural function responsible for managing framework startup and shutdown routines
-    # --- STARTUP LOGIC ---
     SQLModel.metadata.create_all(engine)  # Scans models.py and safely creates fresh tables from scratch physically inside Neon.tech on boot
     yield  # Halts the lifespan block here, passing operational control back to the FastAPI framework to run the endpoints
-    # --- SHUTDOWN LOGIC ---
-    # Any cleanup tasks like closing background worker tasks or database connection pools would be written right down here
 
 
-# Instantiates the core FastAPI application object, passing the new modern lifespan manager directly into the config mapping parameters
-app = FastAPI(lifespan=lifespan)  
+app = FastAPI(lifespan=lifespan)  # Instantiates the core FastAPI application object, passing the modern lifespan manager directly into the config mapping parameters
 
 
 def get_session():  # Defines a generator function designed to yield safe, isolated database sessions for each internet request
@@ -43,7 +39,16 @@ def get_session():  # Defines a generator function designed to yield safe, isola
         yield session  # Yields the open session directly to whichever API endpoint requested a database connection line
 
 
-# --- AI INPUT/OUTPUT SCHEMAS ---
+# --- STRUCTURAL BALANCING MODIFICATION SCHEMAS ---
+
+class BalanceAdjustmentRequest(BaseModel):  # Defines a structural validation container schema used to capture manual account override inputs
+    new_balance_cents: int  # Forces manual balance override entries to arrive strictly formatted as integer cents
+
+
+class CreditCardDetailsRequest(BaseModel):  # Defines a structural validation container schema mapping credit card tracking parameters
+    payment_due_date: str  # Demands an explicit calendar date string representing the upcoming billing cycle deadline
+    minimum_payment_cents: int  # Demands an explicit integer cent entry tracking the card's minimum required remittance value
+
 
 class QuickAddRequest(BaseModel):  # Defines a Pydantic structure mapping the expected raw text payload coming from the client user interface
     text: str  # Declares a single required text field containing the user's natural language financial entry string
@@ -56,10 +61,14 @@ class ParsedTransaction(BaseModel):  # Defines the structural blueprint we will 
     account_name: str  # Defines the bank account text identifier field mapping target assets
 
 
-# --- ACCOUNT ENDPOINTS ---
+# --- ACCOUNT MANAGEMENT ENDPOINTS ---
 
 @app.post("/accounts/")  # Directs FastAPI to route incoming HTTP POST requests sent to '/accounts/' directly to this function
 def create_account(account: Account, session: Session = Depends(get_session)):  # Accepts a structured JSON Account payload and injects our open database session
+    # --- AUTOMATED LIABILITY INTERCEPTION LOGIC ---
+    if account.type in ["CREDIT", "MORTGAGE", "LIABILITY"] and account.balance > 0:  # Evaluates if the incoming account represents a debt line and was submitted with a positive integer value
+        account.balance = account.balance * -1  # Dynamically normalizes the entry by multiplying it by -1 to store it as a mathematically correct negative balance in the database
+    # -----------------------------------------------
     session.add(account)  # Stages the incoming account object, preparing it to be inserted into the PostgreSQL cluster
     session.commit()  # Permanently writes the staged account data into the cloud database tables inside Neon
     session.refresh(account)  # Interrogates the database to refresh our local object with its newly generated system UUID
@@ -69,6 +78,40 @@ def create_account(account: Account, session: Session = Depends(get_session)):  
 def read_accounts(session: Session = Depends(get_session)):  # Defines the retrieval function and requests an injected database session connection
     accounts = session.exec(select(Account)).all()  # Executes a SELECT query to grab all rows currently living in the Account table
     return accounts  # Transmits the list of collected database records back to the browser or calling application as a JSON array
+
+
+# --- MANUAL RE-BALANCING ENDPOINT ---
+
+@app.put("/accounts/{account_id}/adjust/")  # Routes an HTTP PUT request designed to completely overwrite an account balance cell field
+def adjust_account_balance(account_id: uuid.UUID, payload: BalanceAdjustmentRequest, session: Session = Depends(get_session)):  # Injects target UUID path variable alongside payload schemas and the active session connection
+    account = session.get(Account, account_id)  # Queries PostgreSQL to pull out the matching account row entity
+    if not account:  # Evaluates a protective boundary condition ensuring the account target code exists in our ledger rows
+        raise HTTPException(status_code=404, detail="Account not found")  # Returns an explicit 404 error code if lookup fails
+    
+    # --- AUTOMATED RE-BALANCING INTERCEPTION LOGIC ---
+    target_balance = payload.new_balance_cents  # Assigns the target value payload into a variable for configuration adjustments
+    if account.type in ["CREDIT", "MORTGAGE", "LIABILITY"] and target_balance > 0:  # Evaluates if the account type falls under a debt category and the manual input is positive
+        target_balance = target_balance * -1  # Converts the positive float value into an internal negative integer before database logging
+    # --------------------------------------------------
+    
+    account.balance = target_balance  # Overwrites the target database balance record completely with the safely converted input value
+    session.add(account)  # Stages the mutated account data entity inside our persistent transaction environment workspace
+    session.commit()  # Commits the database update transaction, writing the override metrics straight into Neon cloud storage
+    return {"message": "Balance adjusted manually!", "account": account}  # Sends back a successful operation metadata dictionary block
+
+
+# --- CREDIT DETAIL MAINTENANCE ENDPOINT ---
+
+@app.put("/accounts/{account_id}/credit-details/")  # Routes an HTTP PUT request to map calendar tracking data lines to outstanding credit liabilities
+def update_credit_card_details(account_id: uuid.UUID, payload: CreditCardDetailsRequest, session: Session = Depends(get_session)):  # Injects path parameters and tracking schemas cleanly alongside our session link
+    account = session.get(Account, account_id)  # Pulls down the tracking account model instance out of the database workspace
+    if not account or account.type not in ["CREDIT", "MORTGAGE", "LIABILITY"]:  # Assures the target is any valid liability class type
+        raise HTTPException(status_code=400, detail="Target account must exist and belong to a valid Liability class type")  # Triggers a protective validation exception response
+    account.payment_due_date = payload.payment_due_date  # Maps the calendar timeline deadline string value directly into our account database column
+    account.minimum_payment = payload.minimum_payment_cents  # Records the minimum banking liability constraint parameters directly as integer cents
+    session.add(account)  # Stages the modified liability profile parameters inside our context session workspace
+    session.commit()  # Wires the adjustments permanently to your production cloud storage clusters inside Neon
+    return {"message": "Liability profile parameters updated successfully!", "account": account}  # Dispatches operation validation reports back to the UI interface layer
 
 
 # --- CATEGORY ENDPOINTS ---
@@ -86,7 +129,7 @@ def read_categories(session: Session = Depends(get_session)):  # Registers the e
     return categories  # Returns the full list of category rows to the client browser formatted as a clean JSON array
 
 
-# --- TRANSACTION ENDPOINTS WITH DIALECT PROTECTION ---
+# --- TRANSACTION ENDPOINTS ---
 
 @app.post("/transactions/")  # Directs FastAPI to route incoming HTTP POST requests sent to '/transactions/' directly to this function
 def create_transaction(transaction: Transaction, session: Session = Depends(get_session)):  # Accepts a structured JSON Transaction payload and injects the database session
@@ -137,7 +180,7 @@ def quick_add_transaction(payload: QuickAddRequest, session: Session = Depends(g
     except Exception as api_error:  # Catches structural formatting failures or connectivity drop exceptions raised during processing execution loops
         raise HTTPException(status_code=400, detail=f"Free AI Engine Error: {str(api_error)}")  # Returns explicit descriptive error insights directly back to the active user dashboard interface
         
-    account = session.exec(select(Account).where(Account.name == ai_data.account_name)).first()  # Queries PostgreSQL to look up an account row whose structural database name matches what the AI parsed
+    account = session.exec(select(Account).where(Account.name == ai_data.account_name)).first()  # Queries PostgreSQL to look up an account row whose database name matches what the AI parsed
     if not account:  # Validates whether the system actually holds a matching account row record in memory
         raise HTTPException(status_code=404, detail=f"AI parsed account name '{ai_data.account_name}' but it does not exist in your database. Make sure you have created this account first.")  # Fires a user error exception indicating the requested financial bucket name is completely missing
         
@@ -183,9 +226,9 @@ def read_investments(session: Session = Depends(get_session)):  # Establishes th
     return positions  # Transmits the list array of collected asset properties back to the calling client infrastructure
 
 
-# --- DYNAMIC MULTI-CURRENCY DASHBOARD SUMMARY ---
+# --- RE-ENGINEERED MULTI-CLASS WEALTH SUMMARY ENGINE ---
 
-@app.get("/dashboard/summary/")  # Routes an HTTP GET request to compile live, normalized global net worth metrics in any target currency
+@app.get("/dashboard/summary/")  # Routes an HTTP GET request to compile live, normalized global net worth metrics across cash, market data, and hard assets
 def get_dashboard_summary(target_currency: str = "MXN", session: Session = Depends(get_session)):  # Accepts a dynamic currency string param (defaults to 'MXN') and injects the DB session
     target_currency = target_currency.upper()  # Force the incoming string to uppercase to avoid parsing mismatches (e.g., 'mxn' -> 'MXN')
     if target_currency not in ["MXN", "USD"]:  # Validates that the engine only handles currencies supported by our core logic rules
@@ -196,13 +239,13 @@ def get_dashboard_summary(target_currency: str = "MXN", session: Session = Depen
     except Exception:  # Safe fallback block in case Yahoo's FX engine experiences a temporary network lag
         usd_to_mxn_rate = 18.50  # Uses a stable historical average baseline rate to keep math functional
         
-    accounts = session.exec(select(Account)).all()  # Pulls down every banking, card, and investment holding row from the PostgreSQL cluster
-    positions = session.exec(select(InvestmentPosition)).all()  # Fetches your complete collection of market positions from the cloud instance
+    accounts = session.exec(select(Account)).all()  # Pulls down every banking, card, hard asset, and investment holding row from the PostgreSQL cluster
+    positions = session.exec(select(InvestmentPosition)).all()  # Converts your complete collection of market positions from the cloud instance
     
-    total_cash_assets_normalized = 0  # Initializes the running accumulator for fluid cash values normalized to the target currency
-    total_debt_normalized = 0  # Initializes the liability ledger accumulator normalized to the target currency
+    total_cash_assets_normalized = 0  # Initializes the running accumulator for fluid cash values and tangible assets normalized to the target currency
+    total_debt_normalized = 0  # Initializes the liability ledger accumulator tracking all mixed debts, mortgages, and card balances
     
-    for acc in accounts:  # Loops through each bank account to perform live currency translation math
+    for acc in accounts:  # Loops through each bank account or physical asset row to perform live currency translation math
         balance_in_target = acc.balance  # Baseline step: assume the balance is already in the target currency
         
         if acc.currency == "USD" and target_currency == "MXN":  # Condition: Account holds dollars, but user wants to view metrics in pesos
@@ -210,17 +253,18 @@ def get_dashboard_summary(target_currency: str = "MXN", session: Session = Depen
         elif acc.currency == "MXN" and target_currency == "USD":  # Condition: Account holds pesos, but user wants to view metrics in dollars
             balance_in_target = int(acc.balance / usd_to_mxn_rate)  # Divides the peso cents by the FX rate to derive dollar cents
             
-        if acc.type in ["DEPOSITORY", "LOAN"]:  # If the account represents asset liquidity or accounts receivable
-            total_cash_assets_normalized += balance_in_target  # Accumulates the normalized balance into the liquid asset counter
-        elif acc.type == "CREDIT":  # If the account represents an outstanding credit card balance or liability
-            total_debt_normalized += abs(balance_in_target)  # Accumulates the absolute normalized balance into the debt layer counter
+        # Logic Grouping: Collect checking lines, brokerage cash pools, personal loans, and physical property under Assets
+        if acc.type in ["DEPOSITORY", "LOAN", "INVESTMENT", "ASSET"]:  
+            total_cash_assets_normalized += balance_in_target  # Accumulates the normalized asset value into the liquid/hard asset counter
+        # Logic Grouping: Collect credit cards, home mortgages, and standalone manual liabilities under Debts
+        elif acc.type in ["CREDIT", "MORTGAGE", "LIABILITY"]:  
+            total_debt_normalized += abs(balance_in_target)  # Accumulates the absolute normalized liability value into the debt tracking layer
             
     total_investment_valuation_normalized = 0  # Initializes the counter to accumulate market values normalized to the requested currency
     
     for pos in positions:  # Loops through each logged investment position to pull stock exchange metrics
         try:  # Wraps stock ticker network calls to handle closed markets or symbol parsing anomalies
-            ticker_data = yf.Ticker(pos.ticker)  # Instantiates a live Yahoo Finance tracking object for the symbol (e.g., 'VOO')
-            live_price_usd = ticker_data.fast_info.last_price  # Pulls the absolute latest market price quote (which is natively in USD for US assets)
+            ticker_data = yf.Ticker(pos["ticker"]).fast_info.last_price  # Pulls the absolute latest market price quote (which is natively in USD for US assets)
             live_price_cents_usd = int(live_price_usd * 100)  # Standardizes the raw stock float quote directly into integer USD cents
             position_value_usd = int(pos.shares * live_price_cents_usd)  # Computes total holding value by multiplying shares by USD cents
         except Exception:  # Safe fallback if the stock market API drops or an invalid ticker is passed
@@ -233,8 +277,8 @@ def get_dashboard_summary(target_currency: str = "MXN", session: Session = Depen
             
         total_investment_valuation_normalized += position_value_normalized  # Accumulates the normalized asset value into the investment tracker counter
         
-    total_assets = total_cash_assets_normalized + total_investment_valuation_normalized  # Computes total assets (normalized cash plus normalized investments)
-    net_worth = total_assets - total_debt_normalized  # Executes final net worth arithmetic: consolidated assets minus normalized liabilities
+    total_assets = total_cash_assets_normalized + total_investment_valuation_normalized  # Computes total assets (normalized cash/properties plus real-time brokerage stock valuations)
+    net_worth = total_assets - total_debt_normalized  # Executes final net worth arithmetic: consolidated global assets minus verified aggregate debts
     
     return {  # Packages up the dynamic multi-currency calculation array and transmits it back to the client UI layer
         "currency_displayed": target_currency,  # Informs the frontend which currency code label standard is being mapped

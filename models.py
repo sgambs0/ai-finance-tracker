@@ -11,7 +11,9 @@ class Account(SQLModel, table=True):  # Defines the 'Account' class and tells SQ
     name: str  # Declares a required text column (VARCHAR) to store the name of the financial account (e.g., 'Nu Bank')
     type: str  # Declares a required text column to store the account class (e.g., 'CREDIT', 'DEPOSITORY', 'INVESTMENT')
     balance: int  # Declares an integer column to store balances in cents, completely neutralizing floating-point rounding errors
-    currency: str = Field(default="MXN")  # New column: Stores the base ISO currency code for the account, defaulting to Mexican Pesos ('MXN' or 'USD')
+    currency: str = Field(default="MXN")  # Stores the base ISO currency code for the account, defaulting to Mexican Pesos ('MXN' or 'USD')
+    payment_due_date: Optional[str] = Field(default=None)  # New Column: Stores the specific credit card payment deadline date string (e.g., '2026-07-28')
+    minimum_payment: Optional[int] = Field(default=None)  # New Column: Stores the minimum credit card payment constraint value explicitly tracking in secure cents
     
     transactions: List["Transaction"] = Relationship(back_populates="account")  # Sets up a dynamic, virtual collection linking this specific account to all its transaction rows
     investments: List["InvestmentPosition"] = Relationship(back_populates="account")  # Sets up a dynamic relational link connecting this account to its underlying asset investments

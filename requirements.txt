@@ -7,3 +7,5 @@ openai
 yfinance
 pytest
 httpx
+streamlit
+requests
